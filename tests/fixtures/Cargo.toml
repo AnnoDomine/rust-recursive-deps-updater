@@ -8,10 +8,10 @@ edition = "2024"
 serde = "1.0.190"
 
 # 2. Inline-Table mit Features (Inline)
-tokio = { version = "1.35.0", features = ["full"] }
+tokio = { version = "1.55.0", features = ["full"] }
 
 # 3. Umbenanntes Package (Inline mit 'package')
-my_colored = { package = "colored", version = "2.1.0" }
+my_colored = { package = "colored", version = "3.1.1" }
 
 # 4. Nicht unterstützte Keys (z.B. Git / Path -> landet in UnsupportedKeys)
 local_dep = { path = "../local_lib" }
@@ -26,7 +26,7 @@ cc = "1.0.83"
 
 # 8. Target-spezifische Dependencies
 [target.'cfg(windows)'.dependencies]
-windows-sys = "0.52.0"
+windows-sys = "0.101.0"
 
 # 5. Explizite Tabellensektion (Table)
 [dependencies.clap]
