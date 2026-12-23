@@ -96,6 +96,13 @@ impl<T: Clone + Serialize + for<'de> Deserialize<'de> + Debug> CacheRegistry<T> 
         cache_registry
     }
 
+    /// Invalidates cache in total.
+    /// Removes all entries from the cache.
+    pub fn invalidate_cache(&mut self) {
+        self.cache.clear();
+        self.save_cache(None);
+    }
+
     /// Formats the cached entries into a human-readable list of debug strings.
     pub fn fmt_cache(&self) -> Vec<String> {
         let cache = self.cache.clone();
@@ -349,5 +356,131 @@ impl<T: Clone + Serialize + for<'de> Deserialize<'de> + Debug> CacheRegistry<T> 
                 Err(())
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::Builder;
+
+    #[tokio::test]
+    async fn test_cache_type_resolution_positive_and_negative() {
+        assert_eq!(
+            CacheType::get_cache_type(RRDU_REGISTRY_CACHE_CRATES_IO_API),
+            Ok(CacheType::CratesIOApi)
+        );
+        assert_eq!(
+            CacheType::get_cache_type(RRDU_REGISTRY_CACHE_CRATES_IO_INDEX),
+            Ok(CacheType::CratesIOIndex)
+        );
+        assert_eq!(
+            CacheType::get_cache_type(RRDU_REGISTRY_CACHE_RUSTSEC_API_IDS),
+            Ok(CacheType::RustsecJsonResponse)
+        );
+        assert_eq!(
+            CacheType::get_cache_type(RRDU_REGISTRY_CACHE_SELF_UPDATE),
+            Ok(CacheType::SelfUpdate)
+        );
+
+        // Negative cases: unknown names and path traversal attempts
+        assert!(CacheType::get_cache_type("").is_err());
+        assert!(CacheType::get_cache_type("unknown_cache.bin").is_err());
+        assert!(CacheType::get_cache_type("../rrdu_crates_io_api_cache.bin").is_err());
+        assert!(CacheType::get_cache_type("/etc/passwd").is_err());
+    }
+
+    #[tokio::test]
+    async fn test_use_cache_ttl_positive_and_negative() {
+        let now = SystemTime::now();
+        assert!(CacheRegistry::<String>::use_cache(
+            now,
+            Duration::from_secs(60)
+        ));
+
+        // Zero TTL must reject immediately
+        assert!(!CacheRegistry::<String>::use_cache(now, Duration::ZERO));
+
+        // Expired timestamp must be rejected
+        if let Some(expired) = now.checked_sub(Duration::from_secs(120)) {
+            assert!(!CacheRegistry::<String>::use_cache(
+                expired,
+                Duration::from_secs(60)
+            ));
+        }
+
+        // Future timestamp (clock skew or tampering) must be rejected
+        if let Some(future) = now.checked_add(Duration::from_secs(60)) {
+            assert!(!CacheRegistry::<String>::use_cache(
+                future,
+                Duration::from_secs(3600)
+            ));
+        }
+    }
+
+    #[tokio::test]
+    async fn test_cache_disk_roundtrip_and_negative_corrupted_files() {
+        let temp = Builder::new()
+            .prefix("test_cache_registry_")
+            .tempdir_in(".")
+            .expect("create temporary directory");
+        let cache_file = temp.path().join("test_cache.bin");
+
+        let mut registry: CacheRegistry<String> = CacheRegistry {
+            cache: HashMap::new(),
+            cache_type: CacheType::CratesIOApi,
+        };
+
+        // Positive round-trip
+        registry.add_cache_entry("example-crate", "cached-value".to_string());
+        assert_eq!(
+            registry.get_cache_entry("example-crate"),
+            Some("cached-value".to_string())
+        );
+        registry.save_cache(Some(&cache_file));
+
+        let loaded = registry
+            .get_reponse_deserialised(&cache_file)
+            .expect("valid persisted cache must deserialize");
+        assert_eq!(
+            loaded.get("example-crate").map(|e| e.response.as_str()),
+            Some("cached-value")
+        );
+
+        // Negative: missing key returns None
+        assert!(registry.get_cache_entry("missing-crate").is_none());
+
+        // Negative: expired entry returns None
+        if let Some(expired_ts) =
+            SystemTime::now().checked_sub(CACHE_ENTRY_CRATES_IO_API_TTL + Duration::from_secs(10))
+        {
+            registry.cache.insert(
+                "expired-crate".to_string(),
+                CacheEntry {
+                    timestamp: expired_ts,
+                    response: "stale".to_string(),
+                },
+            );
+            assert!(registry.get_cache_entry("expired-crate").is_none());
+        }
+
+        // Negative: missing file returns Err
+        let missing_file = temp.path().join("does_not_exist.bin");
+        assert!(registry.get_reponse_deserialised(&missing_file).is_err());
+
+        // Negative: truncated/corrupted JSON file returns Err
+        let corrupt_file = temp.path().join("corrupt.bin");
+        fs::write(&corrupt_file, "{corrupted json").expect("write corrupt file");
+        assert!(registry.get_reponse_deserialised(&corrupt_file).is_err());
+
+        // Negative: wrong JSON root type (array instead of map) returns Err
+        let wrong_type_file = temp.path().join("wrong_type.bin");
+        fs::write(&wrong_type_file, "[]").expect("write wrong type file");
+        assert!(registry.get_reponse_deserialised(&wrong_type_file).is_err());
+
+        // Negative: empty file returns Err
+        let empty_file = temp.path().join("empty.bin");
+        fs::write(&empty_file, "").expect("write empty file");
+        assert!(registry.get_reponse_deserialised(&empty_file).is_err());
     }
 }
