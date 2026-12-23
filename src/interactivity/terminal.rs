@@ -485,10 +485,7 @@ impl Terminal {
     /// * `value` - Input string to check.
     /// * `pattern` - Target pattern mask.
     fn check_value_pattern(&self, value: &str, pattern: &str) -> bool {
-        if value.chars().count() != pattern.chars().count() {
-            return false;
-        };
-        true
+        value.chars().count() == pattern.chars().count()
     }
 
     /// Validates date and time component lengths against expected patterns.
