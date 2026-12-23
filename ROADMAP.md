@@ -180,7 +180,7 @@ Binary executable: `rrdu` (Unix) and `rrdu.exe` (Windows).
 
 ### 3.2 Code Quality & Error Handling
 
-- **Toolchain:** Rust Edition 2024 (MSRV `1.98.1`), `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `RUSTDOCFLAGS="-D warnings -D missing_docs" cargo doc --no-deps`.
+- **Toolchain:** Rust Edition 2024 (MSRV `1.100.1`), `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `RUSTDOCFLAGS="-D warnings -D missing_docs" cargo doc --no-deps`.
 - **Error Types (`src/errors.rs`):** Domain-specific errors via `thiserror` (`ConfigError`, `FileError`, `CollectionVersionError`).
 - **No Panics:** Production code paths forbid `unwrap()` and `expect()`.
 - **Exit Codes:**
