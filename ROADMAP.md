@@ -322,7 +322,7 @@ rust-recursive-deps-updater/
 | `serde_json` | `1.0.157` | JSON Parser & Cache | crates.io Sparse Index (NDJSON), Web API, RustSec advisories, and disk cache |
 | `simple_logger` | `5.2.0` | Logger Implementation | Colored timestamped console logging |
 | `sysinfo` | `0.40.5` (`system`) | System Diagnostics | Hardware and OS information for privacy-sanitized `--report` output |
-| `thiserror` | `2.0.21` | Error Handling | Typed domain error hierarchies without panics |
+| `thiserror` | `2.0.23` | Error Handling | Typed domain error hierarchies without panics |
 | `time` | `0.3.55` (`macros`) | Timestamp Formatting | UTC timestamp formatting for logs and archive names |
 | `tokio` | `1.55.0` (`full`) | Async Runtime | Multi-threaded runtime for registry tasks, trace logger worker, and async tests |
 | `toml_edit` | `0.25.22` (`serde`) | Manifest Editor | Official Cargo-team AST parser preserving comments, whitespace, and formatting |
