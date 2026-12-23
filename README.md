@@ -32,12 +32,12 @@
 
 - **Workspace & Multi-Crate Discovery:** Automatically scans the root manifest, all workspace members, and standalone nested crates across the entire repository.
 - **Zero-Privilege & Sandboxed:** Runs purely in user space without requiring root or administrator rights. Built with `#![forbid(unsafe_code)]` at the core and strict path-traversal prevention. Headless CI mode is completely free of unsafe code, while interactive mode isolates terminal dependencies (`dialoguer`, `indicatif`) with defensive TTY checks and signal recovery fallbacks.
-- **Intelligent SemVer Classification:** Distinguishes between compatible updates (`[No migration needed]`) and breaking changes (`[Need manual migration]`) based on official Cargo SemVer conventions.
+- **Intelligent SemVer Classification:** Categorizes updates using official Cargo Caret SemVer rules (`>= 1.0.0` major bumps, `0.x.y` minor/major bumps, and all `0.0.x` bumps require migration), displayed as `Is latest` / `Needs Migration` in `--headless` and `Update required` / `Update & Migration required` / `No action required` in interactive mode.
 - **Formatting-Preserving Manifest Updates:** Powered by `toml_edit` to ensure all comments, inline tables, whitespace, and formatting in `Cargo.toml` remain completely intact.
-- **Interactive CLI with Pagination:** Terminal interface with in-place overwriting, keyboard-driven navigation (arrow keys `↑`/`↓` for items, `←`/`→` for pages, configurable `max-lines`), visual spinners, `Backspace` navigation, and clean `Esc` or `Ctrl+C` terminal restoration.
-- **Two-Tier Registry Strategy:** Ultra-fast, zero-latency execution in CI pipelines via the static crates.io Sparse Index (`https://index.crates.io/`). Rich metadata queries in interactive mode strictly throttled to 1 request/second adhering to the official crates.io Data Access Policy.
+- **Interactive CLI with Pagination:** Terminal interface with in-place overwriting, keyboard-driven navigation (`↑`/`↓` for items and scrolling, `PageUp`/`PageDown` for pages, `Home`/`End` to jump to start/end, `←`/`→` for metadata tabs in detail view, configurable `max-lines`), visual spinners, `Backspace` navigation, and clean `Esc` or `Ctrl+C` terminal restoration.
+- **Two-Tier Registry Strategy:** Ultra-fast, zero-latency execution in CI pipelines via the static crates.io Sparse Index (`https://index.crates.io/`). Rich metadata queries in interactive mode strictly throttled to 1 request/second adhering to the official crates.io Data Access Policy and compliant with the crates.io `2027-02-01` API query format (`?include=keywords,categories,default_version,downloads`).
 - **RustSec Security Advisory Checks:** Integrates package vulnerability audits directly from `rustsec.org` to report known security patches, CVEs, and affected SemVer ranges.
-- **Persistent Tri-Cache:** Strongly-typed user-space cache (`~/.rrdu/cache/`) with TTL expiration checks (24h for crates.io index/API, 6h for security advisories) to eliminate redundant network calls across sessions.
+- **Persistent User-Space Cache:** Strongly-typed disk cache (`~/.rrdu/cache/`) with TTL expiration checks (24h for crates.io index/API and self-update metadata, 6h for security advisories) to eliminate redundant network calls across sessions.
 - **Asynchronous Trace Logging & Structured Status Codes:** Pure safe Rust async logging engine (`src/logger/`) with typed module status codes (`1YXX` - `8YXX`) and non-blocking Tokio MPSC queuing (`mpsc::channel(5000)`). Log entries are processed by a dedicated background worker writing to `./audit/rrdu.log` with automatic 1 MB log splitting and timestamped archive rotation (`rrdu_yyyy_mm_dd_hh_mm_ss_ms.log`) when `--trace` or `--report` is enabled.
 - **Headless CI & GitHub Action:** Dedicated non-interactive audit execution (`--headless`) providing a clean tabular report for CI/CD gates, running 100% free of unsafe TTY calls.
 - **Integrated Self-Update:** Update `rrdu` directly to the newest release with `rrdu --self-update`.
@@ -65,7 +65,7 @@ Include `rrdu` directly in your GitHub Actions workflows:
 - name: Check Rust Dependencies
   uses: AnnoDomine/rust-recursive-deps-updater@v1
   with:
-    version: 'latest' # Optional: pin to a release tag like v0.0.6
+    version: 'latest' # Optional: pin to a release tag like v0.1.2
 ```
 
 ---
@@ -187,7 +187,7 @@ rust-recursive-deps-updater = { label = "rrdu", path = "./", exclude = { project
 # 'rrdu' workspace configuration
 [rrdu]
 max-lines = 10
-version = "0.1.0"
+version = "0.1.2"
 exclude = ["target", "vendor"]
 ```
 
@@ -236,11 +236,11 @@ Security and supply chain integrity are top priorities for `rrdu`:
 - **100% Safe Rust Core Logic:** The entire internal codebase is compiled under strict `#![forbid(unsafe_code)]`.
 - **Zero-Unsafe Headless Mode:** In `--headless` / CI mode, `rrdu` completely avoids any `unsafe` code paths or low-level TTY interactions, enforcing `Table::force_no_tty` to eliminate unsafe `libc`/`ioctl` calls across automated pipelines.
 - **Audited Interactive Mode with Protective Fallbacks:** Interactive terminal capabilities (arrow keys, spinners, in-place overwriting) rely on established terminal dependencies (`dialoguer`, `indicatif`). Because their underlying layers (`console`, `libc`, `windows-sys`) interact with OS TTY modes via FFI, `rrdu` actively minimizes potential risks by implementing defensive fallbacks:
-  - Validates interactive TTY attachments (`Term::is_term()`) to avoid raw-mode/`ioctl` failures in redirected streams or pipes.
-  - Implements signal trapping (`Ctrl+C` / cancellation) to reliably restore terminal state, reset cursor visibility, and exit with code `2`.
-- **Path Traversal Protection:** Relative paths are strictly validated to prevent directory traversal (`../`) attacks.
+  - Validates interactive TTY attachments (`std::io::IsTerminal` on `stdin` and `stdout`) to avoid raw-mode/`ioctl` failures in redirected streams or pipes.
+  - Intercepts cancellation (`Ctrl+C`) and exit keys (`Esc`, plus `q` in `--self-update`) to leave the alternate screen buffer, restore cursor visibility, and exit cleanly (`0` on clean exit, `2` on interrupt).
+- **Path Traversal Protection:** Relative paths are strictly validated to prevent directory traversal (`../`) and absolute path (`/`) attacks.
 - **No Dynamic Injection:** Operational settings are statically bound to configuration files.
-- **Secure Networking & Rate Limiting:** Strict TLS 1.2/1.3, compliant user-agent headers, strict 10s query timeouts, and 1-second request throttling adhering to crates.io data access policies.
+- **Secure Networking & Bounded Downloads:** HTTPS via `rustls`, compliant `User-Agent` headers, 1-second request throttling adhering to crates.io data access policies, and a 20 MiB `max_download_size` cap on GitHub Releases self-update downloads.
 
 For security policies and vulnerability reporting, please see [SECURITY.md](SECURITY.md).
 

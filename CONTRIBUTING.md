@@ -12,9 +12,9 @@ All contributors and participants are expected to adhere to our [Code of Conduct
 
 ## Development Prerequisites
 
-- Rust toolchain: Edition 2024 (stable channel).
+- Rust toolchain: Edition 2024 (stable channel, MSRV `1.98.1` as specified in `Cargo.toml`).
 - Standard tools: `cargo fmt`, `cargo clippy`, and `cargo test`.
-- Recommended security tools: `cargo-audit`.
+- Recommended security and documentation tools: `cargo-audit`, `mdbook`, `mdbook-variables`.
 
 ---
 
@@ -32,7 +32,7 @@ Enable the repository's native git hooks to ensure code quality before each comm
 ```sh
 git config core.hooksPath .githooks
 ```
-The hooks run `cargo fmt --check`, `cargo clippy`, `cargo test`, and validate Conventional Commits on every commit.
+The hooks run `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `RUSTDOCFLAGS="-D warnings -D missing_docs" cargo doc --no-deps`, `cargo test --all-targets`, and validate Conventional Commits on every commit.
 
 ### 3. Initialize Development Environment
 Run the setup script to verify the required Rust toolchain, install development CLI tools (`mdbook`, `mdbook-variables`, `cargo-audit`), and execute initial verification:
@@ -111,14 +111,16 @@ Pull request titles must also follow this format and are validated by `lint_pr.y
 
 ## Submitting Pull Requests
 
-1. Ensure all unit and integration tests pass:
+1. Ensure all unit, integration, and doc tests pass:
    ```sh
    cargo test
+   cargo test --doc
    ```
-2. Verify code quality and formatting:
+2. Verify code quality, formatting, and Rustdoc coverage:
    ```sh
    cargo fmt --check
    cargo clippy --all-targets -- -D warnings
+   RUSTDOCFLAGS="-D warnings -D missing_docs" cargo doc --no-deps
    ```
 3. Push your branch to GitHub and open a pull request against the `master` branch.
 4. Describe the rationale and impact of your changes clearly in the pull request description.
@@ -126,12 +128,12 @@ Pull request titles must also follow this format and are validated by `lint_pr.y
 ---
 
 ## AI-Generated Contributions & Anti-Vibe-Coding Policy
- 
+
 - **Human Accountability:** While developers may utilize AI coding assistants locally as productivity tools, every submission must be reviewed, understood, and tested by a human contributor who takes full responsibility for the code.
 - **Strict Prohibition of Autonomous Bots:** Autonomous AI bots and automated pipelines are strictly forbidden from directly opening pull requests, submitting automated reviews, or interacting with issues on this repository.
 - **Permitted AI Assistance:**
     - Assisting with resolving compiler, linter, or check errors (`cargo check`, `cargo clippy`, `cargo fmt`).
-    - Drafting and maintaining documentation (Rustdoc `///` comments, Markdown specifications, guides, and the mdBook GitHub Pages documentation in `docs/`). The agent is explicitly authorized to autonomously create, complete, and update these documentation files to reflect the current release version and repository state.
+    - Drafting and maintaining documentation (Rustdoc `///` comments, Markdown specifications, guides, and the mdBook GitHub Pages documentation in `docs/`). The agent is explicitly authorized to autonomously create, complete, and update these documentation files to reflect the current release version and repository state. (Note: `docs/src/history/changelog.md`, `docs/src/history/migration.md`, `docs/src/accessibility.md`, and `docs/src/quality/security.md` are overwritten from their root files by `pages.yml`.)
     - Small, targeted code integrations explicitly requested by the human developer, strictly up to a maximum length of **4 lines**.
     - Unit-tests even above the maximum length restriction.
     - Generating benchmarks.

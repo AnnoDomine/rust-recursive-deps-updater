@@ -4,6 +4,17 @@ As the project may introduce breaking changes during early development, this doc
 
 ---
 
+## Version 0.1.1 to 0.1.2
+
+### No Breaking Configuration Schema Changes
+
+1. **Full Configuration Compatibility:**
+   Existing `rrdu.toml` (and deprecated `.rrduconfig`) files continue to work without any schema changes.
+2. **crates.io API (`2027-02-01`) & Cache Handling:**
+   Version `0.1.2` migrates crates.io REST API requests to `?include=keywords,categories,default_version,downloads` and nullable response fields. When upgrading across `0.1.2` via `rrdu --self-update`, the local crates.io API cache (`~/.rrdu/cache/rrdu_crates_io_api_cache.bin`) is invalidated automatically. Existing cached entries remain readable and also expire naturally after the 24-hour TTL.
+
+---
+
 ## Version 0.1.0 to 0.1.1
 
 ### Transition from `.rrduconfig` (YAML) to `rrdu.toml` (TOML)
