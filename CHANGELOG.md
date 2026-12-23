@@ -5,6 +5,15 @@ All notable changes to `rust-recursive-deps-updater` (`rrdu`) will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [Unreleased]
+
+### Added
+- **Self-Updater Cache Invalidation:** Added `CacheRegistry::invalidate_cache` and version-jump tracking (`SelfUpdateEngine.version_cache`) to invalidate the local `crates.io` API cache (`CacheType::CratesIOApi`) automatically when upgrading from `< 0.1.2` to `>= 0.1.2`.
+- **Negative & API Compatibility Test Suite:** Expanded `#[tokio::test]` unit and E2E test coverage across `crates_io_response_structs`, `client`, `cache_registry`, `self_updater::engine`, `terminal`, and `tests/e2e_self_updater.rs` for `null`/omitted fields, malformed JSON, URI injection rejection, TTL clock-skew/corruption handling, and SemVer edge cases.
+
+### Changed
+- **crates.io API Compatibility (`2027-02-01`):** Migrated `CratesIOResponse` and `Crate` fields (`versions`, `keywords`, `categories`) to `#[serde(default)] Option<Vec<...>>`, unified all crates.io API requests onto `CRATE_IO_API_QUERY` (`?include=keywords,categories,default_version,downloads`), updated interactive metadata rendering in `src/interactivity/terminal.rs`, and refreshed all 14 offline `tests/fixtures/*_api.json` fixtures (more details see: [crates.io API Changes for Crate Versions](https://blog.rust-lang.org/2026/12/18/crates-io-api-crate-versions/) and [crates.io#15347](https://github.com/rust-lang/crates.io/issues/15347)).
+
 ## [v0.1.1] - 2026-11-12
 
 ### Added
