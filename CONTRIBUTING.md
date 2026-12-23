@@ -12,7 +12,7 @@ All contributors and participants are expected to adhere to our [Code of Conduct
 
 ## Development Prerequisites
 
-- Rust toolchain: Edition 2024 (stable channel, MSRV `1.98.1` as specified in `Cargo.toml`).
+- Rust toolchain: Edition 2024 (stable channel, MSRV `1.100.1` as specified in `Cargo.toml`).
 - Standard tools: `cargo fmt`, `cargo clippy`, and `cargo test`.
 - Recommended security and documentation tools: `cargo-audit`, `mdbook`, `mdbook-variables`.
 
