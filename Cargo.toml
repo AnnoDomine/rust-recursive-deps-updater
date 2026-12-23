@@ -39,7 +39,7 @@ thiserror = "2.0.23"
 time = { version = "0.3.55", features = ["macros"] }
 tokio = { version = "1.55.0", features = ["full"] }
 toml_edit = { version = "0.25.22", features = ["serde"] }
-ureq = { version = "3.6.0", features = ["rustls", "json"] }
+ureq = { version = "3.6.0",default-features = false, features = ["rustls", "json", "gzip"] }
 usize-conv = { version = "0.1.1", features = ["from_usize"] }
 
 [dev-dependencies]
@@ -71,11 +71,6 @@ version = "1.1.7"
 [dependencies.url]
 version = "2.5.9"
 
-# Override the cookie version.
-# Because of: RUSTSEC-2026-0594.
-[dependencies.cookie]
-version = "0.18.4"
-
 [[bench]]
 name = "rrdu_benchmarks"
 harness = false
@@ -86,6 +81,3 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
-
-[lints.cargo]
-unused_dependencies = "allow"

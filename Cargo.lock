@@ -1647,7 +1647,6 @@ dependencies = [
  "clap",
  "colored",
  "comfy-table-inline",
- "cookie",
  "criterion",
  "dialoguer",
  "indicatif",

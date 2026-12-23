@@ -7,7 +7,6 @@ rust-recursive-deps-updater = { label = "rrdu", path = "./", exclude = { project
     "rustls-webpki",
     "rustix",
     "url",
-    "cookie",
 ] } }
 
 [configs]
