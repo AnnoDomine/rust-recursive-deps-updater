@@ -9,9 +9,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     constants::{
-        BIN_NAME, CARGO_INSTALL_BIN_NAME, CRATE_IO_API_URL, DEFAULT_USER_AGENT_HEADER_APPLICATION,
-        DEFAULT_USER_AGENT_HEADER_CRATES_IO_URL, DEFAULT_USER_AGENT_HEADER_GITHUB_URL,
-        DEFAULT_USER_AGENT_HEADER_TYPE_SELF_UPDATE,
+        BIN_NAME, CARGO_INSTALL_BIN_NAME, CRATE_IO_API_QUERY, CRATE_IO_API_URL,
+        DEFAULT_USER_AGENT_HEADER_APPLICATION, DEFAULT_USER_AGENT_HEADER_CRATES_IO_URL,
+        DEFAULT_USER_AGENT_HEADER_GITHUB_URL, DEFAULT_USER_AGENT_HEADER_TYPE_SELF_UPDATE,
     },
     errors::RrduConfigResult,
     logger::status_codes::Module,
@@ -183,6 +183,10 @@ pub struct SelfUpdateEngine {
     pub git_hub: bool,
     /// Aggregated release notes from both upstream sources.
     pub releases: ReleaseNotes,
+    /// Cache the current and latest version for cache-file invalidation by spezific version jumps.
+    ///
+    /// `(String, String) -> (current, latest)`
+    pub version_cache: (String, String),
 }
 
 impl SelfUpdateEngine {
@@ -208,6 +212,10 @@ impl SelfUpdateEngine {
             crates_io: false,
             git_hub: false,
             releases: ReleaseNotes::new(),
+            version_cache: (
+                env!("CARGO_PKG_VERSION").into(),
+                env!("CARGO_PKG_VERSION").into(),
+            ),
         };
 
         engine.request_update_states()?;
@@ -257,25 +265,25 @@ impl SelfUpdateEngine {
         // Based on the docs of 'is_update_available'
         // **returns the newest strictly-newer Release, or None when already up to date.**
         // So if github responded and the method returns 'some' a new version is available.
-        self.git_hub = status.is_update_available()?.is_some();
+        if let Some(release) = status.is_update_available()? {
+            self.git_hub = true;
+            simple_status!(
+                LevelFilter::Trace,
+                Module::UPDATER,
+                202,
+                format!(
+                    "GitHub response. Release notes of current version: {:#?}",
+                    release
+                )
+            );
+            self.update_latest_version_jump_cache(release.version());
+            self.releases.set_git_hub(release);
+        }
         simple_status!(
             LevelFilter::Trace,
             Module::UPDATER,
             202,
             format!("GitHub response. Is outdaten: {}", self.git_hub)
-        );
-
-        let tag = format!("v{}", env!("CARGO_PKG_VERSION"));
-        let release = status.get_release_version(&tag)?;
-        self.releases.set_git_hub(release.clone());
-        simple_status!(
-            LevelFilter::Trace,
-            Module::UPDATER,
-            202,
-            format!(
-                "GitHub response. Release notes of current version: {:#?}",
-                release
-            )
         );
         Ok(())
     }
@@ -306,7 +314,10 @@ impl SelfUpdateEngine {
     fn compare_crates_io_versions(&mut self, res: Box<CratesIOResponse>) {
         let default_version = res.crate_field.default_version.clone();
         self.crates_io = Self::is_version_outdated(env!("CARGO_PKG_VERSION"), &default_version);
-        self.releases.set_crates_io(res.crate_field);
+        if self.crates_io {
+            self.update_latest_version_jump_cache(&default_version);
+            self.releases.set_crates_io(res.crate_field);
+        }
     }
 
     fn get_creates_io(&mut self) -> RrduConfigResult<()> {
@@ -314,7 +325,7 @@ impl SelfUpdateEngine {
             CRATE_IO_API_URL.to_string(),
             "/".to_string(),
             CARGO_INSTALL_BIN_NAME.to_string(),
-            "?keywords=full".to_string(),
+            CRATE_IO_API_QUERY.to_string(),
         ];
 
         let res = ureq::get(url.join(""))
@@ -336,11 +347,53 @@ impl SelfUpdateEngine {
         cache.save_cache(None);
     }
 
+    fn invalidate_cache(&self) {
+        CacheRegistry::<Box<CratesIOResponse>>::new(crate::enums::CacheType::CratesIOApi)
+            .invalidate_cache();
+    }
+
+    fn invalidate_cache_by_version_jump(&self) {
+        if self.version_cache.0.trim_start_matches('v').is_empty()
+            || self.version_cache.1.trim_start_matches('v').is_empty()
+        {
+            return;
+        }
+        let jump_version_map: Vec<&str> = vec!["0.1.2"];
+        for jumping_version_item in jump_version_map {
+            if let (Ok(mut current_ver), Ok(mut latest_ver), Ok(mut jumping_version)) = (
+                semver::Version::parse(self.version_cache.0.trim_start_matches('v')),
+                semver::Version::parse(self.version_cache.1.trim_start_matches('v')),
+                semver::Version::parse(jumping_version_item.trim_start_matches('v')),
+            ) {
+                current_ver.build = semver::BuildMetadata::EMPTY;
+                latest_ver.build = semver::BuildMetadata::EMPTY;
+                jumping_version.build = semver::BuildMetadata::EMPTY;
+                if current_ver.lt(&jumping_version) && latest_ver.ge(&jumping_version) {
+                    self.invalidate_cache();
+                }
+            }
+        }
+    }
+
+    fn update_latest_version_jump_cache(&mut self, new_latest: &str) {
+        if let (Ok(mut latest_ver), Ok(mut new_latest_ver)) = (
+            semver::Version::parse(self.version_cache.1.trim_start_matches('v')),
+            semver::Version::parse(new_latest.trim_start_matches('v')),
+        ) {
+            latest_ver.build = semver::BuildMetadata::EMPTY;
+            new_latest_ver.build = semver::BuildMetadata::EMPTY;
+            if latest_ver < new_latest_ver {
+                self.version_cache = (self.version_cache.0.clone(), new_latest.into());
+            }
+        }
+    }
+
     /// Run `self_update` Update with GitHub process.
     pub fn update_with_github(&mut self) -> RrduConfigResult<()> {
         if let ReleaseStatus::Updated(release) =
             self.get_update_builder().build()?.update_extended()?
         {
+            self.invalidate_cache_by_version_jump();
             self.releases.set_git_hub(release);
             self.cache();
         };
@@ -361,6 +414,7 @@ impl SelfUpdateEngine {
             200,
             format!("RRDU updated with cargo for user!\n{:#?}", &sdtout)
         );
+        self.invalidate_cache_by_version_jump();
         self.cache();
 
         Ok(())
@@ -448,11 +502,140 @@ mod tests {
                 gh: Some(RrduReleaseStatus::UpToDate),
                 ci: None,
             },
+            version_cache: ("".into(), "".into()),
         };
 
         let json = serde_json::to_string(&engine).expect("serialize engine");
         let deserialized: SelfUpdateEngine =
             serde_json::from_str(&json).expect("deserialize engine");
         assert_eq!(engine, deserialized);
+    }
+
+    #[tokio::test]
+    async fn test_is_version_outdated_negative_malformed_inputs() {
+        let invalid_cases = [
+            ("", "0.1.2"),
+            ("0.1.1", ""),
+            ("v0.1.1", "0.1.2"),
+            ("0.1.1", "v0.1.2"),
+            ("0.1", "0.1.2"),
+            ("-1.0.0", "0.1.2"),
+            ("0.1.1; rm -rf /", "0.1.2"),
+            ("0.1.1", "0.1.2\nmalicious"),
+        ];
+
+        for (current, latest) in invalid_cases {
+            assert!(
+                !SelfUpdateEngine::is_version_outdated(current, latest),
+                "invalid SemVer pair ({current:?}, {latest:?}) must return false"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_update_latest_version_jump_cache_positive_and_negative() {
+        let mut engine = SelfUpdateEngine {
+            version_cache: ("0.1.1".to_string(), "0.1.1".to_string()),
+            ..Default::default()
+        };
+
+        // Positive: newer version updates latest slot
+        engine.update_latest_version_jump_cache("0.1.2");
+        assert_eq!(engine.version_cache, ("0.1.1".into(), "0.1.2".into()));
+
+        // Positive: v-prefixed newer version updates latest slot
+        engine.update_latest_version_jump_cache("v0.2.0");
+        assert_eq!(engine.version_cache, ("0.1.1".into(), "v0.2.0".into()));
+
+        // Negative: downgrade must not overwrite latest slot
+        engine.update_latest_version_jump_cache("0.1.5");
+        assert_eq!(engine.version_cache, ("0.1.1".into(), "v0.2.0".into()));
+
+        // Negative: equal version or build-metadata-only change must not overwrite
+        engine.update_latest_version_jump_cache("0.2.0");
+        assert_eq!(engine.version_cache, ("0.1.1".into(), "v0.2.0".into()));
+        engine.update_latest_version_jump_cache("0.2.0+build.42");
+        assert_eq!(engine.version_cache, ("0.1.1".into(), "v0.2.0".into()));
+
+        // Negative: malformed inputs must be ignored without panic
+        for invalid in ["", "v", "not-a-version", "0.2", "99.0.0; echo pwn"] {
+            engine.update_latest_version_jump_cache(invalid);
+            assert_eq!(engine.version_cache, ("0.1.1".into(), "v0.2.0".into()));
+        }
+
+        // Negative: corrupted stored latest version must not panic
+        let mut corrupt_engine = SelfUpdateEngine {
+            version_cache: ("0.1.1".to_string(), "corrupt".to_string()),
+            ..Default::default()
+        };
+        corrupt_engine.update_latest_version_jump_cache("0.2.0");
+        assert_eq!(
+            corrupt_engine.version_cache,
+            ("0.1.1".into(), "corrupt".into())
+        );
+    }
+
+    #[tokio::test]
+    async fn test_compare_crates_io_versions_positive_and_negative() {
+        // Positive: strictly newer version with 2027-02-01 null fields
+        let mut engine = SelfUpdateEngine {
+            version_cache: (
+                env!("CARGO_PKG_VERSION").to_string(),
+                env!("CARGO_PKG_VERSION").to_string(),
+            ),
+            ..Default::default()
+        };
+        let newer_response = Box::new(CratesIOResponse {
+            crate_field: Crate {
+                name: CARGO_INSTALL_BIN_NAME.to_string(),
+                default_version: "99.0.0".to_string(),
+                versions: None,
+                keywords: None,
+                categories: None,
+                ..Default::default()
+            },
+            versions: None,
+            keywords: None,
+            categories: None,
+        });
+        engine.compare_crates_io_versions(newer_response);
+        assert!(engine.crates_io);
+        assert!(engine.releases.ci.is_some());
+        assert_eq!(engine.version_cache.1, "99.0.0");
+
+        // Negative: older version must not mark outdated or store release notes
+        let mut up_to_date_engine = SelfUpdateEngine {
+            version_cache: (
+                env!("CARGO_PKG_VERSION").to_string(),
+                env!("CARGO_PKG_VERSION").to_string(),
+            ),
+            ..Default::default()
+        };
+        let older_response = Box::new(CratesIOResponse {
+            crate_field: Crate {
+                name: CARGO_INSTALL_BIN_NAME.to_string(),
+                default_version: "0.0.1".to_string(),
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        up_to_date_engine.compare_crates_io_versions(older_response);
+        assert!(!up_to_date_engine.crates_io);
+        assert!(up_to_date_engine.releases.ci.is_none());
+        assert_eq!(up_to_date_engine.version_cache.1, env!("CARGO_PKG_VERSION"));
+
+        // Negative: malformed default_version must fail closed (not outdated)
+        let mut malformed_engine = SelfUpdateEngine::default();
+        let malformed_response = Box::new(CratesIOResponse {
+            crate_field: Crate {
+                name: CARGO_INSTALL_BIN_NAME.to_string(),
+                default_version: "invalid-semver".to_string(),
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        malformed_engine.compare_crates_io_versions(malformed_response);
+        assert!(!malformed_engine.crates_io);
+        assert!(malformed_engine.releases.ci.is_none());
     }
 }

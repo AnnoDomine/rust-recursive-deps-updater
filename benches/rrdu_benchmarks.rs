@@ -342,6 +342,7 @@ fn bench_self_updater_operations(c: &mut Criterion) {
             gh: Some(rrdu::self_updater::engine::RrduReleaseStatus::UpToDate),
             ci: None,
         },
+        version_cache: ("0.1.0".to_string(), "0.1.1".to_string()),
     };
 
     group.bench_function("cache_serialization", |b| {
