@@ -2,7 +2,7 @@
 name = "rust-recursive-deps-updater"
 version = "0.1.2"
 edition = "2024"
-rust-version = "1.98.1"
+rust-version = "1.100.1"
 authors = ["Dominic Seel"]
 description = "A fast, safe, zero-privilege recursive Cargo dependency updater for Rust workspaces and standalone crates."
 license = "GPL-3.0-or-later"
