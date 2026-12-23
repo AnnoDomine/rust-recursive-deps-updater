@@ -253,6 +253,7 @@ impl SelfUpdateEngine {
             .repo_name(owner_repo[1])
             .bin_name(BIN_NAME)
             .show_download_progress(true)
+            .max_download_size(20971520)
             .request_header("User-Agent", user_agent)
             .check_install_path_writable(true)
             .current_version(env!("CARGO_PKG_VERSION"));
