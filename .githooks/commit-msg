@@ -5,7 +5,7 @@ MSG_FILE="$1"
 COMMIT_MSG=$(head -n 1 "$MSG_FILE")
 
 # Regular expression for Conventional Commits
-CONVENTIONAL_REGEX="^(feat|fix|docs|style|refactor|perf|test|ci|chore|build|revert)(\([a-zA-Z0-9_\-\./]+\))?(!)?: .+"
+CONVENTIONAL_REGEX="^(feat|fix|docs|style|refactor|perf|test|ci|chore|build|revert)(\([a-zA-Z0-9_./-]+\))?(!)?: .+"
 
 echo "[rrdu hook] Running coventional commit check..."
 
