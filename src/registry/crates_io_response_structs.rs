@@ -13,11 +13,14 @@ pub struct CratesIOResponse {
     #[serde(rename = "crate")]
     pub crate_field: Crate,
     /// List of published release versions.
-    pub versions: Vec<Version>,
+    #[serde(default)]
+    pub versions: Option<Vec<Version>>,
     /// Associated search keywords.
-    pub keywords: Vec<Keyword>,
+    #[serde(default)]
+    pub keywords: Option<Vec<Keyword>>,
     /// Associated categories.
-    pub categories: Vec<Category>,
+    #[serde(default)]
+    pub categories: Option<Vec<Category>>,
 }
 
 /// Metadata describing a crate on crates.io.
@@ -32,11 +35,14 @@ pub struct Crate {
     #[serde(rename = "updated_at")]
     pub updated_at: String,
     /// Internal version IDs.
-    pub versions: Vec<i64>,
+    #[serde(default)]
+    pub versions: Option<Vec<i64>>,
     /// Keyword tags.
-    pub keywords: Vec<String>,
+    #[serde(default)]
+    pub keywords: Option<Vec<String>>,
     /// Category slugs.
-    pub categories: Vec<String>,
+    #[serde(default)]
+    pub categories: Option<Vec<String>>,
     /// Badges configured for the crate.
     pub badges: Vec<Value>,
     /// Timestamp when the crate was first published.
@@ -311,4 +317,250 @@ pub struct Category {
     /// Number of crates categorized under this tag.
     #[serde(rename = "crates_cnt")]
     pub crates_cnt: i64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn minimal_crate_json(versions: &str, keywords: &str, categories: &str) -> String {
+        format!(
+            r#"{{
+                "id": "example-crate",
+                "name": "example-crate",
+                "updated_at": "2026-12-22T10:00:00.000000Z",
+                "versions": {versions},
+                "keywords": {keywords},
+                "categories": {categories},
+                "badges": [],
+                "created_at": "2026-01-01T00:00:00.000000Z",
+                "downloads": 100,
+                "recent_downloads": 50,
+                "default_version": "0.1.2",
+                "num_versions": 3,
+                "yanked": false,
+                "max_version": "0.1.2",
+                "newest_version": "0.1.2",
+                "max_stable_version": "0.1.2",
+                "description": "Synthetic crate description.",
+                "homepage": "https://example.invalid",
+                "documentation": "https://example.invalid/docs",
+                "repository": "https://example.invalid/repo",
+                "links": {{
+                    "version_downloads": "/api/v1/crates/example-crate/downloads",
+                    "versions": "/api/v1/crates/example-crate/versions",
+                    "owners": "/api/v1/crates/example-crate/owners",
+                    "owner_team": "/api/v1/crates/example-crate/owner_team",
+                    "owner_user": "/api/v1/crates/example-crate/owner_user",
+                    "reverse_dependencies": "/api/v1/crates/example-crate/reverse_dependencies"
+                }},
+                "exact_match": false,
+                "trustpub_only": false
+            }}"#
+        )
+    }
+
+    #[tokio::test]
+    async fn test_crates_io_response_with_2027_null_fields() {
+        let crate_obj = minimal_crate_json("null", "null", "null");
+        let payload = format!(
+            r#"{{
+                "crate": {crate_obj},
+                "versions": null,
+                "keywords": null,
+                "categories": null
+            }}"#
+        );
+
+        let parsed: CratesIOResponse =
+            serde_json::from_str(&payload).expect("2027-02-01 null payload must deserialize");
+
+        assert_eq!(parsed.crate_field.name, "example-crate");
+        assert_eq!(parsed.crate_field.default_version, "0.1.2");
+        assert!(parsed.crate_field.versions.is_none());
+        assert!(parsed.crate_field.keywords.is_none());
+        assert!(parsed.crate_field.categories.is_none());
+        assert!(parsed.versions.is_none());
+        assert!(parsed.keywords.is_none());
+        assert!(parsed.categories.is_none());
+    }
+
+    #[tokio::test]
+    async fn test_crates_io_response_with_omitted_nullable_fields() {
+        let payload = r#"{
+            "crate": {
+                "id": "example-crate",
+                "name": "example-crate",
+                "updated_at": "2026-12-22T10:00:00.000000Z",
+                "badges": [],
+                "created_at": "2026-01-01T00:00:00.000000Z",
+                "downloads": 10,
+                "recent_downloads": 5,
+                "default_version": "1.0.0",
+                "num_versions": 1,
+                "yanked": false,
+                "max_version": "1.0.0",
+                "newest_version": "1.0.0",
+                "max_stable_version": "1.0.0",
+                "description": null,
+                "homepage": null,
+                "documentation": null,
+                "repository": null,
+                "links": {
+                    "version_downloads": "/api/v1/crates/example-crate/downloads",
+                    "versions": "/api/v1/crates/example-crate/versions",
+                    "owners": "/api/v1/crates/example-crate/owners",
+                    "owner_team": "/api/v1/crates/example-crate/owner_team",
+                    "owner_user": "/api/v1/crates/example-crate/owner_user",
+                    "reverse_dependencies": "/api/v1/crates/example-crate/reverse_dependencies"
+                },
+                "exact_match": false,
+                "trustpub_only": false
+            }
+        }"#;
+
+        let parsed: CratesIOResponse =
+            serde_json::from_str(payload).expect("omitted nullable fields must default to None");
+
+        assert!(parsed.crate_field.versions.is_none());
+        assert!(parsed.crate_field.keywords.is_none());
+        assert!(parsed.crate_field.categories.is_none());
+        assert!(parsed.versions.is_none());
+        assert!(parsed.keywords.is_none());
+        assert!(parsed.categories.is_none());
+    }
+
+    #[tokio::test]
+    async fn test_crates_io_response_with_include_default_version_shape() {
+        let crate_obj = minimal_crate_json(
+            "null",
+            r#"["cli", "semver"]"#,
+            r#"["command-line-utilities"]"#,
+        );
+        let payload = format!(
+            r#"{{
+                "crate": {crate_obj},
+                "versions": [
+                    {{
+                        "id": 1001,
+                        "crate": "example-crate",
+                        "num": "0.1.2",
+                        "dl_path": "/api/v1/crates/example-crate/0.1.2/download",
+                        "readme_path": "/api/v1/crates/example-crate/0.1.2/readme",
+                        "updated_at": "2026-12-22T10:00:00.000000Z",
+                        "created_at": "2026-12-22T10:00:00.000000Z",
+                        "downloads": 15,
+                        "features": {{}},
+                        "yanked": false,
+                        "yank_message": null,
+                        "lib_links": null,
+                        "license": "GPL-3.0-or-later",
+                        "links": {{
+                            "dependencies": "/api/v1/crates/example-crate/0.1.2/dependencies",
+                            "version_downloads": "/api/v1/crates/example-crate/0.1.2/downloads",
+                            "authors": "/api/v1/crates/example-crate/0.1.2/authors"
+                        }},
+                        "crate_size": 1024,
+                        "published_by": {{
+                            "id": 1,
+                            "login": "example_actor",
+                            "name": "Example Actor",
+                            "avatar": "https://example.invalid/avatar.png",
+                            "url": "https://example.invalid/example_actor",
+                            "github_username_matches": true,
+                            "created_at": "2026-01-01T00:00:00.000000Z"
+                        }},
+                        "audit_actions": [],
+                        "checksum": "0000000000000000000000000000000000000000000000000000000000000000",
+                        "rust_version": "1.98.1",
+                        "has_lib": true,
+                        "bin_names": ["example-bin"],
+                        "edition": "2024",
+                        "description": "Synthetic crate description.",
+                        "homepage": "https://example.invalid",
+                        "documentation": "https://example.invalid/docs",
+                        "repository": "https://example.invalid/repo",
+                        "trustpub_data": null,
+                        "linecounts": {{
+                            "languages": {{}},
+                            "total_code_lines": 100,
+                            "total_comment_lines": 20
+                        }}
+                    }}
+                ],
+                "keywords": [
+                    {{
+                        "id": "cli",
+                        "keyword": "cli",
+                        "created_at": "2026-01-01T00:00:00.000000Z",
+                        "crates_cnt": 10
+                    }}
+                ],
+                "categories": [
+                    {{
+                        "id": "command-line-utilities",
+                        "category": "Command line utilities",
+                        "slug": "command-line-utilities",
+                        "description": "CLI apps.",
+                        "created_at": "2026-01-01T00:00:00.000000Z",
+                        "crates_cnt": 5
+                    }}
+                ]
+            }}"#
+        );
+
+        let parsed: CratesIOResponse =
+            serde_json::from_str(&payload).expect("include query payload must deserialize");
+
+        assert!(parsed.crate_field.versions.is_none());
+        assert_eq!(parsed.crate_field.keywords.as_ref().map(Vec::len), Some(2));
+        assert_eq!(
+            parsed.crate_field.categories.as_ref().map(Vec::len),
+            Some(1)
+        );
+        assert_eq!(parsed.versions.as_ref().map(Vec::len), Some(1));
+        assert_eq!(parsed.keywords.as_ref().map(Vec::len), Some(1));
+        assert_eq!(parsed.categories.as_ref().map(Vec::len), Some(1));
+
+        let roundtrip_json = serde_json::to_string(&parsed).expect("serialize response");
+        let roundtrip: CratesIOResponse =
+            serde_json::from_str(&roundtrip_json).expect("deserialize roundtrip");
+        assert_eq!(parsed, roundtrip);
+    }
+
+    #[tokio::test]
+    async fn test_crates_io_response_negative_malformed_and_invalid_types() {
+        // Missing required root `crate` object
+        assert!(serde_json::from_str::<CratesIOResponse>("{}").is_err());
+
+        // Null `crate` root object
+        assert!(serde_json::from_str::<CratesIOResponse>(r#"{"crate": null}"#).is_err());
+
+        // Truncated JSON payload
+        assert!(serde_json::from_str::<CratesIOResponse>(r#"{"crate": {"id": "broken""#).is_err());
+
+        // Wrong type for top-level `versions` (string instead of array or null)
+        let valid_crate = minimal_crate_json("null", "null", "null");
+        let bad_top_versions = format!(r#"{{"crate": {valid_crate}, "versions": "invalid"}}"#);
+        assert!(serde_json::from_str::<CratesIOResponse>(&bad_top_versions).is_err());
+
+        // Wrong type for top-level `keywords` (number instead of array or null)
+        let bad_top_keywords = format!(r#"{{"crate": {valid_crate}, "keywords": 123}}"#);
+        assert!(serde_json::from_str::<CratesIOResponse>(&bad_top_keywords).is_err());
+
+        // Wrong type for nested `crate.keywords` (number instead of array or null)
+        let bad_crate_keywords = minimal_crate_json("null", "42", "null");
+        let bad_nested_kw_payload = format!(r#"{{"crate": {bad_crate_keywords}}}"#);
+        assert!(serde_json::from_str::<CratesIOResponse>(&bad_nested_kw_payload).is_err());
+
+        // Wrong type for nested `crate.categories` (object instead of array or null)
+        let bad_crate_categories = minimal_crate_json("null", "null", "{}");
+        let bad_nested_cat_payload = format!(r#"{{"crate": {bad_crate_categories}}}"#);
+        assert!(serde_json::from_str::<CratesIOResponse>(&bad_nested_cat_payload).is_err());
+
+        // Wrong type for nested `crate.versions` (string instead of Vec<i64> or null)
+        let bad_crate_versions = minimal_crate_json(r#"["not-an-int"]"#, "null", "null");
+        let bad_nested_ver_payload = format!(r#"{{"crate": {bad_crate_versions}}}"#);
+        assert!(serde_json::from_str::<CratesIOResponse>(&bad_nested_ver_payload).is_err());
+    }
 }

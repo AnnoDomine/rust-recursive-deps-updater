@@ -68,6 +68,10 @@ pub const CRATE_IO_INDEX_URL: &str = "https://index.crates.io";
 /// Base URL for the crates.io REST API.
 pub const CRATE_IO_API_URL: &str = "https://crates.io/api/v1/crates";
 
+/// BASE query for crates.io REST API (Integrates because of API version changes provided by crates.io for: '2027-02-01').
+/// see: [https://blog.rust-lang.org/2026/12/18/crates-io-api-crate-versions/](https://blog.rust-lang.org/2026/12/18/crates-io-api-crate-versions/)
+pub const CRATE_IO_API_QUERY: &str = "?include=keywords,categories,default_version,downloads";
+
 /// Base URL for the RustSec vulnerability database.
 pub const RUSTSEC_API_URL: &str = "https://rustsec.org/packages";
 
