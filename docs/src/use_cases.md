@@ -13,7 +13,7 @@ rrdu
 ```
 
 - **Hierarchical Inspection:** Navigate through workspace projects, inspect dependency sections (`[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`), and drill down into individual dependencies.
-- **Visual Status & Counts:** Each project displays section counts and dependency tallies (e.g., `Sections: 2 / 2 | Total dependencies: 14 / 16`), with SemVer update statuses highlighted (`Update required`, `Migration required`, `No action`).
+- **Visual Status & Counts:** Each project displays section counts and dependency tallies (e.g., `Sections: 2 / 2 | Total dependencies: 14 / 16`), with SemVer update statuses highlighted (`Update required`, `Update & Migration required`, `No action required`).
 - **Context-Aware Keyboard Navigation:**
 
   | Key | Workspace, Project and Section overview | Dependency overview |
@@ -169,8 +169,8 @@ Example output:
 To protect your codebase from unintended breaking changes, dependency updates to `Cargo.toml` manifests are strictly interactive:
 
 - **Human Validation Requirement:** All version modifications must be reviewed and explicitly validated in interactive mode. Unattended automated writes are intentionally prohibited.
-- **In-Place Updates via Key `u`:** In the interactive dependency view, pressing key `u` initiates the update procedure for the highlighted dependency requirement.
-- **SemVer Classification Awareness:** The interface clearly distinguishes between compatible upgrades (`[No migration needed]`) and breaking bumps (`[Need manual migration]`), allowing developers to make informed upgrade choices.
+- **In-Place Updates via Key `u`:** In the interactive section or dependency detail view, pressing key `u` initiates the update procedure for the highlighted/active outdated dependency requirement.
+- **SemVer Classification Awareness:** Following official Cargo Caret SemVer rules (`>= 1.0.0` major bumps, `0.x.y` minor/major bumps, and all `0.0.x` bumps require migration), the interface clearly distinguishes compatible updates (`Update required` / `Needs Migration: False`) from breaking bumps (`Update & Migration required` / `Needs Migration: True`), allowing developers to make informed upgrade choices.
 - **100% Format Preservation:** Modifications are performed in-place using `toml_edit`, preserving all comments, indentation, whitespace, and table formatting in `Cargo.toml`.
 
 ---
@@ -179,7 +179,7 @@ To protect your codebase from unintended breaking changes, dependency updates to
 
 In repositories containing mixed workspace members and standalone nested crates:
 - `rrdu` identifies the root workspace members as well as independent sub-crates.
-- Central `[workspace.dependencies]` are detected and updated, and member crates inheriting from workspace dependencies (`dep = { workspace = true }`) remain properly linked.
+- Central `[workspace.dependencies]` entries are audited and updated in the workspace root manifest, while member entries using `dep = { workspace = true }` are intentionally skipped as inherited dependencies.
 
 ---
 
@@ -219,11 +219,11 @@ rrdu --self-update
 
 - **Interactive Notification:** In interactive mode, if a newer version of `rrdu` is found, a summary table displays available release details before proceeding.
 - **Dedicated Update Interface:** Running `rrdu --self-update` opens a focused interactive screen allowing:
-  - `g`: In-place binary self-update via GitHub Releases (downloads and replaces binary in user space).
+  - `g`: In-place binary self-update via GitHub Releases (downloads and replaces binary in user space with a 20 MiB `max_download_size` cap).
   - `c`: Update via `cargo install rust-recursive-deps-updater` from crates.io.
-  - `q` / `Esc`: Abort and cleanly exit.
+  - `q` / `Esc`: Abort and cleanly exit (code `0`); `Ctrl+C` exits with code `2`.
 - **User-Space & Secure:** Operates strictly within user-space privileges without requiring root.
-- **Persistent Caching:** Uses disk caching (`~/.rrdu/cache/rrdu_self_update_cache.bin`) with a 24-hour expiration check to prevent unnecessary API queries.
+- **Persistent Caching & Invalidation:** Uses disk caching (`~/.rrdu/cache/rrdu_self_update_cache.bin`) with a 24-hour TTL and automatically invalidates `~/.rrdu/cache/rrdu_crates_io_api_cache.bin` when upgrading across `0.1.2`.
 
 ---
 
