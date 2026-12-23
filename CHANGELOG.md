@@ -5,7 +5,7 @@ All notable changes to `rust-recursive-deps-updater` (`rrdu`) will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## [Unreleased]
+## [v0.1.2] - 2026-12-23
 
 ### Added
 - **Self-Updater Cache Invalidation:** Added `CacheRegistry::invalidate_cache` and version-jump tracking (`SelfUpdateEngine.version_cache`) to invalidate the local `crates.io` API cache (`CacheType::CratesIOApi`) automatically when upgrading from `< 0.1.2` to `>= 0.1.2`.
@@ -13,11 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **crates.io API Compatibility (`2027-02-01`):** Migrated `CratesIOResponse` and `Crate` fields (`versions`, `keywords`, `categories`) to `#[serde(default)] Option<Vec<...>>`, unified all crates.io API requests onto `CRATE_IO_API_QUERY` (`?include=keywords,categories,default_version,downloads`), updated interactive metadata rendering in `src/interactivity/terminal.rs`, and refreshed all 14 offline `tests/fixtures/*_api.json` fixtures (more details see: [crates.io API Changes for Crate Versions](https://blog.rust-lang.org/2026/12/18/crates-io-api-crate-versions/) and [crates.io#15347](https://github.com/rust-lang/crates.io/issues/15347)).
+- **Documentation Realignment:** Audited and aligned all root Markdown files (`AGENTS.md`, `SECURITY.md`, `ACCESSIBILITY.md`, `README.md`, `CONTRIBUTING.md`, `MIGRATION.md`, `ROADMAP.md`), mdBook chapters (`docs/src/`), and `--init` CLI help text (`src/args.rs`) with the verified `v0.1.2` codebase, removing outdated claims and documenting official Cargo Caret SemVer (`0.0.x` included), test coverage (92 unit / 8 E2E), all 6 Criterion benchmark groups, and current dependencies/licenses.
 - **Dependency Upgrades:**
   - Upgrading `ureq` `3.5.2` to `3.6.0` (more details see: [ureq 3.6.0 Changelog](https://github.com/algesten/ureq/blob/main/CHANGELOG.md#360)).
   - Upgrading `tokio` `1.54.1` to `1.55.0` (more details see: [Tokio Changelog](https://raw.githubusercontent.com/tokio-rs/tokio/refs/heads/master/tokio/CHANGELOG.md)).
   - Upgrading `self_update` `1.3.3` to `1.4.0` (more details see: [self_update Changelog](https://raw.githubusercontent.com/jaemk/self_update/refs/heads/master/CHANGELOG.md)).
-  - Upgrading `clap` (`4.6.7` -> `4.6.10`), `dialoguer` (`0.12.0` -> `0.12.1`), `noyalib` (`0.0.60` -> `0.0.65`), `serde` (`1.0.229` -> `1.0.230`), `serde_json` (`1.0.154` -> `1.0.157`), `sysinfo` (`0.40.3` -> `0.40.5`), and `toml_edit` (`0.25.19` -> `0.25.22`).
+  - Upgrading `clap` (`4.6.7` -> `4.6.10`), `dialoguer` (`0.12.0` -> `0.12.1`), `noyalib` (`0.0.60` -> `0.0.65`), `serde` (`1.0.229` -> `1.0.230`), `serde_json` (`1.0.154` -> `1.0.157`), `sysinfo` (`0.40.3` -> `0.40.5`), `thiserror` (`2.0.21` -> `2.0.23`), and `toml_edit` (`0.25.19` -> `0.25.22`).
 
 ### Security
 - **Self-Update Download Cap:** Enforced a 20 MiB `max_download_size(20_971_520)` cap in `SelfUpdateEngine::get_update_builder` using `self_update` `1.4.0` alongside `zipsign-api` `0.3.0`.
