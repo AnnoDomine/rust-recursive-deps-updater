@@ -4,7 +4,7 @@ use clap::Parser;
 #[command(version, about, long_about = None)]
 /// A fast, zero-privilege CLI tool and GitHub Action to inspect, navigate, and recursively update dependencies across Rust workspaces and multi-crate repositories.
 pub struct Args {
-    /// Initalize an .rrduconfig file
+    /// Initialize an rrdu.toml configuration file
     #[arg(long, default_value_t = false)]
     pub init: bool,
     /// Headless scan with audit table. This can be piped (e.g. `rrdu --headless | tee rrdu_headless.txt`)
