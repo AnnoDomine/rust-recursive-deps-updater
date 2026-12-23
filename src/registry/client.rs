@@ -677,7 +677,7 @@ impl Client {
         url_path.push(CRATE_IO_API_URL.to_string());
         Self::add_path_slash(&mut url_path);
         url_path.push(c.to_string());
-        url_path.push("?keywords=full".to_string());
+        url_path.push(CRATE_IO_API_QUERY.to_string());
         url_path.join("").parse::<Uri>().ok()
     }
 
@@ -850,7 +850,7 @@ mod tests {
                 .parse_api_url(crate_name)
                 .expect("Valid API URL expected");
             let expected_api_url = format!(
-                "https://crates.io/api/v1/crates/{}?keywords=full",
+                "https://crates.io/api/v1/crates/{}{CRATE_IO_API_QUERY}",
                 crate_name
             );
             assert_eq!(
@@ -939,5 +939,131 @@ mod tests {
                 rustsec_parsed.err()
             );
         }
+    }
+
+    #[tokio::test]
+    async fn test_url_generation_negative_and_regression_guards() {
+        let client = Client::new();
+
+        // Empty crate name must be rejected for sparse index
+        assert!(client.parse_index_url("").is_none());
+
+        // Whitespace and CRLF injection attempts must be rejected by URI parser
+        let malformed_names = [
+            "invalid crate name",
+            "crate\r\nX-Injected: true",
+            "crate\nnewline",
+            "crate with\ttab",
+        ];
+        for bad_name in malformed_names {
+            assert!(
+                client.parse_index_url(bad_name).is_none(),
+                "parse_index_url must reject malformed input: {bad_name:?}"
+            );
+            assert!(
+                client.parse_api_url(bad_name).is_none(),
+                "parse_api_url must reject malformed input: {bad_name:?}"
+            );
+            assert!(
+                client.parse_audit_url(bad_name).is_none(),
+                "parse_audit_url must reject malformed input: {bad_name:?}"
+            );
+        }
+
+        // Regression guard against breaking 2027-02-01 query parameters (400 Bad Request)
+        let api_url = client
+            .parse_api_url("serde")
+            .expect("valid api url expected")
+            .to_string();
+        assert!(!api_url.contains("include=versions"));
+        assert!(!api_url.contains("include=full"));
+        assert!(!api_url.contains("keywords=full"));
+    }
+
+    #[tokio::test]
+    async fn test_get_newest_index_negative_and_yanked_filtering() {
+        let client = Client::new();
+
+        // Empty index returns None
+        assert!(client.get_newest_index(&[]).is_none());
+
+        let make_item = |vers: &str, yanked: bool| CratesIndexItem {
+            name: "example-crate".to_string(),
+            vers: vers.to_string(),
+            yanked,
+            ..Default::default()
+        };
+
+        // All yanked versions return None
+        let all_yanked = vec![make_item("1.0.0", true), make_item("1.1.0", true)];
+        assert!(client.get_newest_index(&all_yanked).is_none());
+
+        // Prefers highest unyanked stable over higher prerelease and yanked higher stable
+        let mixed = vec![
+            make_item("1.0.0", false),
+            make_item("1.2.0", false),
+            make_item("2.0.0-rc.1", false),
+            make_item("2.0.0", true),
+        ];
+        let newest = client
+            .get_newest_index(&mixed)
+            .expect("should pick highest unyanked stable");
+        assert_eq!(newest.vers, "1.2.0");
+
+        // Falls back to prerelease if no unyanked stable exists
+        let only_prerelease = vec![make_item("1.0.0", true), make_item("1.1.0-alpha.1", false)];
+        let fallback = client
+            .get_newest_index(&only_prerelease)
+            .expect("should fall back to unyanked prerelease");
+        assert_eq!(fallback.vers, "1.1.0-alpha.1");
+    }
+
+    #[tokio::test]
+    async fn test_map_latest_negative_error_and_incomplete_states() {
+        let mut client = Client::new();
+        client.set_crate_state(
+            "errored-crate".to_string(),
+            RegistryClientState::Errored(CollectionVersionError::Other(
+                "simulated failure".to_string(),
+            )),
+        );
+        client.set_crate_state(
+            "uninit-crate".to_string(),
+            RegistryClientState::Uninitialised,
+        );
+        client.set_crate_state(
+            "empty-success-crate".to_string(),
+            RegistryClientState::Succesed(CrateResponses::new()),
+        );
+
+        let mut index_deps = HashMap::new();
+        client.map_latest_by_index(&mut index_deps);
+        assert!(matches!(
+            index_deps.get("errored-crate"),
+            Some(DependencyCollectionVersion::Error(_))
+        ));
+        assert!(matches!(
+            index_deps.get("uninit-crate"),
+            Some(DependencyCollectionVersion::Error(_))
+        ));
+        assert!(matches!(
+            index_deps.get("empty-success-crate"),
+            Some(DependencyCollectionVersion::Error(_))
+        ));
+
+        let mut api_deps = HashMap::new();
+        client.map_latest_by_api(&mut api_deps, true);
+        assert!(matches!(
+            api_deps.get("errored-crate"),
+            Some(DependencyCollectionVersion::Error(_))
+        ));
+        assert!(matches!(
+            api_deps.get("uninit-crate"),
+            Some(DependencyCollectionVersion::Error(_))
+        ));
+        assert!(matches!(
+            api_deps.get("empty-success-crate"),
+            Some(DependencyCollectionVersion::Error(_))
+        ));
     }
 }

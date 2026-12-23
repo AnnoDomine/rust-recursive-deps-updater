@@ -679,21 +679,27 @@ impl Terminal {
                 lines.push(self.generate_registry_line_with_fillings("Repository:", repo));
             }
         }
-        if !crate_field.keywords.is_empty() || !crate_field.categories.is_empty() {
+
+        if let Some(categories) = &crate_field.categories
+            && !categories.is_empty()
+        {
             lines.push(self.generate_registry_seperator());
-            if !crate_field.categories.is_empty() {
-                lines.push(self.generate_registry_line_with_fillings(
-                    "Categories:",
-                    &self.parse_registry_vec(&crate_field.categories),
-                ));
-            }
-            if !crate_field.keywords.is_empty() {
-                lines.push(self.generate_registry_line_with_fillings(
-                    "Keywords:",
-                    &self.parse_registry_vec(&crate_field.keywords),
-                ));
-            }
+            lines.push(self.generate_registry_line_with_fillings(
+                "Categories:",
+                &self.parse_registry_vec(categories),
+            ));
         }
+
+        if let Some(keywords) = &crate_field.keywords
+            && !keywords.is_empty()
+        {
+            lines.push(self.generate_registry_seperator());
+            lines.push(self.generate_registry_line_with_fillings(
+                "Keywords:",
+                &self.parse_registry_vec(keywords),
+            ));
+        }
+
         if crate_field.yanked {
             lines.push(self.generate_registry_seperator());
             lines.push(
@@ -705,10 +711,11 @@ impl Terminal {
         }
 
         // Versions
-        if !api.versions.is_empty() {
+        if let Some(versions) = &api.versions
+            && !versions.is_empty()
+        {
             lines.push(self.generate_registry_seperator());
             lines.push("Versions:".to_string());
-            let versions = &api.versions;
             for version in versions {
                 lines.push(self.generate_registry_seperator());
                 lines.push(self.generate_registry_versions_line(version.clone()));
@@ -1900,5 +1907,106 @@ mod tests {
         }
         assert_eq!(first_item, 40);
         assert_eq!(last_item, 50);
+    }
+
+    #[tokio::test]
+    async fn test_get_registry_api_information_with_null_and_empty_optional_fields() {
+        let term = Terminal::new(10);
+
+        // Negative/minimal 2027-02-01 case: all nullable fields are None
+        let mut response = CratesIOResponse::default();
+        response.crate_field.created_at = "2026-01-01T00:00:00.000000Z".to_string();
+        response.crate_field.updated_at = "2026-12-22T10:00:00.000000Z".to_string();
+        response.crate_field.newest_version = "0.1.2".to_string();
+
+        let lines = term.get_registry_api_information(&response);
+        assert!(lines.iter().any(|l| l.contains("Crate information:")));
+        assert!(lines.iter().any(|l| l.contains("0.1.2")));
+        assert!(!lines.iter().any(|l| l.contains("Categories:")));
+        assert!(!lines.iter().any(|l| l.contains("Keywords:")));
+        assert!(!lines.iter().any(|l| l.contains("Versions:")));
+        assert!(!lines.iter().any(|l| l.contains("Yanked:")));
+
+        // Empty Some(vec![]) must also suppress section headers
+        response.crate_field.categories = Some(Vec::new());
+        response.crate_field.keywords = Some(Vec::new());
+        response.versions = Some(Vec::new());
+        let empty_lines = term.get_registry_api_information(&response);
+        assert!(!empty_lines.iter().any(|l| l.contains("Categories:")));
+        assert!(!empty_lines.iter().any(|l| l.contains("Keywords:")));
+        assert!(!empty_lines.iter().any(|l| l.contains("Versions:")));
+    }
+
+    #[tokio::test]
+    async fn test_get_registry_api_information_partial_keywords_or_categories() {
+        let term = Terminal::new(10);
+
+        // Categories present, keywords None
+        let mut only_categories = CratesIOResponse::default();
+        only_categories.crate_field.created_at = "2026-01-01T00:00:00.000000Z".to_string();
+        only_categories.crate_field.updated_at = "2026-12-22T10:00:00.000000Z".to_string();
+        only_categories.crate_field.categories = Some(vec!["cli".to_string()]);
+        only_categories.crate_field.keywords = None;
+
+        let cat_lines = term.get_registry_api_information(&only_categories);
+        assert!(cat_lines.iter().any(|l| l.contains("Categories:")));
+        assert!(!cat_lines.iter().any(|l| l.contains("Keywords:")));
+
+        // Keywords present, categories None
+        let mut only_keywords = CratesIOResponse::default();
+        only_keywords.crate_field.created_at = "2026-01-01T00:00:00.000000Z".to_string();
+        only_keywords.crate_field.updated_at = "2026-12-22T10:00:00.000000Z".to_string();
+        only_keywords.crate_field.categories = None;
+        only_keywords.crate_field.keywords = Some(vec!["semver".to_string()]);
+
+        let kw_lines = term.get_registry_api_information(&only_keywords);
+        assert!(!kw_lines.iter().any(|l| l.contains("Categories:")));
+        assert!(kw_lines.iter().any(|l| l.contains("Keywords:")));
+    }
+
+    #[tokio::test]
+    async fn test_get_registry_api_information_with_default_version_and_yanked() {
+        let term = Terminal::new(10);
+
+        let mut response = CratesIOResponse::default();
+        response.crate_field.created_at = "2026-01-01T00:00:00.000000Z".to_string();
+        response.crate_field.updated_at = "2026-12-22T10:00:00.000000Z".to_string();
+        response.crate_field.newest_version = "0.1.2".to_string();
+        response.crate_field.yanked = true;
+        response.versions = Some(vec![IOVersion {
+            num: "0.1.2".to_string(),
+            yanked: true,
+            created_at: "2026-12-22T10:00:00.000000Z".to_string(),
+            updated_at: "2026-12-22T10:00:00.000000Z".to_string(),
+            license: Some("GPL-3.0-or-later".to_string()),
+            rust_version: Some("1.98.1".to_string()),
+            ..Default::default()
+        }]);
+
+        let lines = term.get_registry_api_information(&response);
+        assert!(lines.iter().any(|l| l.contains("Yanked:")));
+        assert!(lines.iter().any(|l| l.contains("Versions:")));
+        assert!(lines.iter().any(|l| l.contains("0.1.2 [YANKED]")));
+        assert!(lines.iter().any(|l| l.contains("GPL-3.0-or-later")));
+        assert!(lines.iter().any(|l| l.contains("1.98.1")));
+    }
+
+    #[tokio::test]
+    async fn test_parse_timestamp_negative_malformed_inputs() {
+        let term = Terminal::new(10);
+
+        assert_eq!(
+            term.parse_timestamp("2026-12-22T10:30:45.123456Z"),
+            "2026-12-22 10:30:45"
+        );
+
+        // Malformed timestamps must not panic and must return an error string
+        for malformed in ["", "not-a-timestamp", "2026-12-22", "26-12-22T10:30:45Z"] {
+            let parsed = term.parse_timestamp(malformed);
+            assert!(
+                !parsed.is_empty() && parsed != malformed,
+                "malformed timestamp {malformed:?} should produce an error message"
+            );
+        }
     }
 }
