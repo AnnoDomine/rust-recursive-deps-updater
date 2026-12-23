@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **crates.io API Compatibility (`2027-02-01`):** Migrated `CratesIOResponse` and `Crate` fields (`versions`, `keywords`, `categories`) to `#[serde(default)] Option<Vec<...>>`, unified all crates.io API requests onto `CRATE_IO_API_QUERY` (`?include=keywords,categories,default_version,downloads`), updated interactive metadata rendering in `src/interactivity/terminal.rs`, and refreshed all 14 offline `tests/fixtures/*_api.json` fixtures (more details see: [crates.io API Changes for Crate Versions](https://blog.rust-lang.org/2026/12/18/crates-io-api-crate-versions/) and [crates.io#15347](https://github.com/rust-lang/crates.io/issues/15347)).
+- **Dependency Upgrades:**
+  - Upgrading `ureq` `3.5.2` to `3.6.0` (more details see: [ureq 3.6.0 Changelog](https://github.com/algesten/ureq/blob/main/CHANGELOG.md#360)).
+  - Upgrading `tokio` `1.54.1` to `1.55.0` (more details see: [Tokio Changelog](https://raw.githubusercontent.com/tokio-rs/tokio/refs/heads/master/tokio/CHANGELOG.md)).
+  - Upgrading `self_update` `1.3.3` to `1.4.0` (more details see: [self_update Changelog](https://raw.githubusercontent.com/jaemk/self_update/refs/heads/master/CHANGELOG.md)).
+  - Upgrading `clap` (`4.6.7` -> `4.6.10`), `dialoguer` (`0.12.0` -> `0.12.1`), `noyalib` (`0.0.60` -> `0.0.65`), `serde` (`1.0.229` -> `1.0.230`), `serde_json` (`1.0.154` -> `1.0.157`), `sysinfo` (`0.40.3` -> `0.40.5`), and `toml_edit` (`0.25.19` -> `0.25.22`).
+
+### Security
+- **Self-Update Download Cap:** Enforced a 20 MiB `max_download_size(20_971_520)` cap in `SelfUpdateEngine::get_update_builder` using `self_update` `1.4.0` alongside `zipsign-api` `0.3.0`.
+- **Remediated Transitive Advisories:** Added `url` `2.5.9` (`RUSTSEC-2026-0592`) and `cookie` `0.18.4` (`RUSTSEC-2026-0594`) security overrides in `Cargo.toml` and `rrdu.toml`, updated `rustls` (`0.23.49`), `rustls-webpki` (`0.103.17`), `rustix` (`1.1.7`), and refreshed yanked `pin-project-lite` in `Cargo.lock` (`cargo audit`: 0 vulnerabilities, 0 warnings).
 
 ## [v0.1.1] - 2026-11-12
 
