@@ -10,11 +10,11 @@ The security and supply chain integrity of `rust-recursive-deps-updater` (`rrdu`
 - **100% Safe Rust Core Logic:** The `rrdu` codebase strictly enforces `#![forbid(unsafe_code)]` at the crate root (`src/main.rs` and `src/lib.rs`). No `unsafe` blocks, traits, or foreign function interfaces (FFI) are permitted in `rrdu`'s own business logic.
 - **Zero-Unsafe Headless Execution:** In non-interactive CI execution (`--headless`), all interactive TTY features are disabled and tables are formatted using `Table::force_no_tty` in `comfy-table-inline`. This completely avoids any underlying `unsafe` `libc`/`ioctl` calls, ensuring that automated workflows and headless gates run entirely free of unsafe code paths.
 - **Audited Interactive Mode & Defensive Fallbacks:** Interactive terminal capabilities (arrow keys, pagination, spinners, and in-place overwriting) rely on audited terminal dependencies (`dialoguer`, `indicatif`). Because their underlying layers (`console`, `libc`, `windows-sys`) interact with OS TTY modes via FFI, `rrdu` actively minimizes potential risks through defensive fallbacks:
-  - **TTY Attachment Checks:** Proactively verifies interactive terminal availability (`Term::is_term()`) to avoid raw-mode and `ioctl` errors in piped or redirected environments.
-  - **State Recovery & Signal Trapping:** Actively intercepts cancellation signals (`Ctrl+C`, `SIGINT`) and exit commands (`/exit`, `/quit`) to cleanly restore the terminal (unhiding the cursor, resetting normal mode) and terminate with code `2`, preventing broken terminal sessions.
-- **Path Traversal Defense:** All paths read from configuration files (`rrdu.toml` or legacy `.rrduconfig`) or user input are strictly validated. Directory traversal attempts (e.g. `../` or `/`) are rejected immediately with a controlled exit.
-- **Static Operational Configuration:** `rrdu` forbids arbitrary CLI override flags to eliminate argument injection vulnerabilities. All configuration is bound to statically validated files or workflow definitions.
-- **Encrypted Networking:** All communication with external registries (e.g. `crates.io`) and GitHub Releases uses HTTPS (TLS 1.2/1.3) with verified `rustls` backends, strict timeouts, and compliant User-Agent headers.
+  - **TTY Attachment Checks:** Proactively verifies interactive terminal availability (`std::io::IsTerminal` on `stdin` and `stdout`) to avoid raw-mode and `ioctl` errors in piped or redirected environments.
+  - **State Recovery & Exit Handling:** Actively intercepts user cancellation (`Ctrl+C`) and exit keys (`Esc`, plus `q` in the `--self-update` menu) to leave the alternate screen buffer, restore cursor visibility, and terminate cleanly with exit code `2` (interrupt) or `0` (clean exit), preventing broken terminal sessions.
+- **Path Traversal Defense:** All paths read from configuration files (`rrdu.toml` or legacy `.rrduconfig`) are strictly validated (`validate_path_traversal`). Directory traversal attempts (e.g. `../`, `/`, or Windows drive prefixes) are rejected immediately with `ConfigError::InsecurePath`.
+- **Static Operational Configuration:** `rrdu` forbids arbitrary CLI override flags to eliminate argument injection vulnerabilities. All configuration is bound to statically validated files (`rrdu.toml` or legacy `.rrduconfig`).
+- **Encrypted Networking & Bounded Self-Updates:** All communication with external registries (`index.crates.io`, `crates.io`, `rustsec.org`) and GitHub Releases uses HTTPS (`rustls`) with compliant `User-Agent` headers, 1-second rate limiting for crates.io Web API calls, and a 20 MiB `max_download_size` cap on GitHub Release self-update downloads.
 
 ---
 
@@ -24,8 +24,8 @@ Only the latest release of `rrdu` receives active security patches.
 
 | Version | Supported |
 | ------- | --------- |
-| 0.0.x   | Yes       |
-| < 0.0.1 | No        |
+| 0.1.x   | Yes       |
+| < 0.1.0 | No        |
 
 For older releases you can request a security patch inside the Issues. But based on the request it could be closed as 'legacy version request'.
 
