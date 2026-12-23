@@ -1,6 +1,6 @@
 [package]
 name = "rust-recursive-deps-updater"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.98.1"
 authors = ["Dominic Seel"]
@@ -35,7 +35,7 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 simple_logger = { version = "5.2.0", features = ["timestamps", "colors"] }
 sysinfo = { version = "0.40.5", default-features = false, features = ["system"] }
-thiserror = "2.0.21"
+thiserror = "2.0.23"
 time = { version = "0.3.55", features = ["macros"] }
 tokio = { version = "1.55.0", features = ["full"] }
 toml_edit = { version = "0.25.22", features = ["serde"] }
