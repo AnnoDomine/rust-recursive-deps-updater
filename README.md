@@ -47,7 +47,7 @@
 
 ## Installation
 
-### Pre-compiled Binaries (Linux & Windows)
+### Pre-compiled Binaries (Linux, Windows & macOS)
 
 Download the latest pre-compiled binary from [GitHub Releases](https://github.com/AnnoDomine/rust-recursive-deps-updater/releases).
 
@@ -65,7 +65,7 @@ Include `rrdu` directly in your GitHub Actions workflows:
 - name: Check Rust Dependencies
   uses: AnnoDomine/rust-recursive-deps-updater@v1
   with:
-    version: 'latest' # Optional: pin to a release tag like v0.1.2
+    version: 'latest' # Optional: pin to a release tag like v0.1.3
 ```
 
 ---
@@ -187,7 +187,7 @@ rust-recursive-deps-updater = { label = "rrdu", path = "./", exclude = { project
 # 'rrdu' workspace configuration
 [rrdu]
 max-lines = 10
-version = "0.1.2"
+version = "0.1.3"
 # exclude = ["excluded-crate"]
 ```
 

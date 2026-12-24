@@ -4,6 +4,15 @@ As the project may introduce breaking changes during early development, this doc
 
 ---
 
+## Version 0.1.2 to 0.1.3
+
+### No Breaking Configuration Schema Changes
+
+1. **Full Configuration Compatibility:**
+   Existing `rrdu.toml` (and deprecated `.rrduconfig`) files continue to work without any schema changes. This patch release aligns the published crate documentation, Rustdoc, and JSON Schema (`schemas/rrdu.schema.json`) with the actual `[rrdu].exclude` behavior and updates `thiserror` to `2.0.24`.
+
+---
+
 ## Version 0.1.1 to 0.1.2
 
 ### No Breaking Configuration Schema Changes

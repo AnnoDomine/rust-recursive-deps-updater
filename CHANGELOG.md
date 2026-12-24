@@ -5,6 +5,14 @@ All notable changes to `rust-recursive-deps-updater` (`rrdu`) will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [v0.1.3] - 2026-12-24
+
+### Fixed
+- **Configuration Documentation & Schema (`[rrdu].exclude`):** Corrected `[rrdu].exclude` documentation, examples, JSON Schema (`schemas/rrdu.schema.json`), and Rustdoc (`src/config/rrdu_toml.rs`, `src/workspace/project.rs`) to accurately state that `[rrdu].exclude` excludes entire `[workspaces]` projects by key within the active configuration file without affecting `[configs]` sub-configs (directory ignoring during recursive discovery is controlled via `.gitignore` and `.rrduignore`). Also removed a stray control character from `schemas/rrdu.schema.json`.
+
+### Changed
+- **Dependency Upgrades:** Upgraded `thiserror` (`2.0.23` -> `2.0.24`).
+
 ## [v0.1.2] - 2026-12-23
 
 ### Added

@@ -2,7 +2,7 @@
 
 `rust-recursive-deps-updater` (`rrdu`) is licensed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)**.
 
-All dependencies used in this project are strictly sourced from [crates.io](https://crates.io/) and adhere to permissive open-source licenses compatible with the GPL-3.0. Exact pinned versions are verified against `Cargo.toml` (`v0.1.2`).
+All dependencies used in this project are strictly sourced from [crates.io](https://crates.io/) and adhere to permissive open-source licenses compatible with the GPL-3.0. Exact pinned versions are verified against `Cargo.toml` (`v0.1.3`).
 
 ---
 
@@ -23,11 +23,11 @@ All dependencies used in this project are strictly sourced from [crates.io](http
 | [`serde_json`](https://crates.io/crates/serde_json) | `1.0.157` | `Apache-2.0 OR MIT` | JSON & NDJSON parsing | Sparse index lines, crates.io API metadata, RustSec advisories, and disk cache |
 | [`simple_logger`](https://crates.io/crates/simple_logger) | `5.2.0` | `MIT` | Logger implementation | Timestamped colored console logging |
 | [`sysinfo`](https://crates.io/crates/sysinfo) | `0.40.5` | `MIT` | System information gathering | Environment inspection for privacy-sanitized `--report` output |
-| [`thiserror`](https://crates.io/crates/thiserror) | `2.0.23` | `Apache-2.0 OR MIT` | Ergonomic domain errors | Typed error hierarchies without panics |
+| [`thiserror`](https://crates.io/crates/thiserror) | `2.0.24` | `Apache-2.0 OR MIT` | Ergonomic domain errors | Typed error hierarchies without panics |
 | [`time`](https://crates.io/crates/time) | `0.3.55` | `Apache-2.0 OR MIT` | Timestamp formatting | UTC timestamp formatting for logs and archives |
 | [`tokio`](https://crates.io/crates/tokio) | `1.55.0` | `MIT` | Asynchronous multi-threaded runtime (`full`) | Background trace logging worker, concurrent registry queries, and async tests |
 | [`toml_edit`](https://crates.io/crates/toml_edit) | `0.25.22` | `Apache-2.0 OR MIT` | TOML AST parser and writer | Format-preserving manifest updater keeping all comments and indentation intact |
-| [`ureq`](https://crates.io/crates/ureq) | `3.6.0` | `Apache-2.0 OR MIT` | Synchronous HTTP client (`rustls`, `json`) | Memory-safe HTTPS client without OpenSSL system dependencies |
+| [`ureq`](https://crates.io/crates/ureq) | `3.6.0` | `Apache-2.0 OR MIT` | Synchronous HTTP client (`rustls`, `json`, `gzip`) | Memory-safe HTTPS client without OpenSSL system dependencies |
 | [`usize-conv`](https://crates.io/crates/usize-conv) | `0.1.1` | `MIT OR Apache-2.0` | Integer & `usize` conversion | Safe numerical conversions |
 
 ---
@@ -42,7 +42,6 @@ Minimum-version overrides pinned directly in `Cargo.toml` to remediate transitiv
 | [`rustls-webpki`](https://crates.io/crates/rustls-webpki) | `0.103.17` | `ISC` | Mitigates `RUSTSEC-2026-0382` |
 | [`rustix`](https://crates.io/crates/rustix) | `1.1.7` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | Mitigates `RUSTSEC-2026-0486` |
 | [`url`](https://crates.io/crates/url) | `2.5.9` | `MIT OR Apache-2.0` | Mitigates `RUSTSEC-2026-0592` |
-| [`cookie`](https://crates.io/crates/cookie) | `0.18.4` | `MIT OR Apache-2.0` | Mitigates `RUSTSEC-2026-0594` |
 
 ---
 

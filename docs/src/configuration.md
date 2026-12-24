@@ -51,7 +51,7 @@ rust-recursive-deps-updater = { label = "rrdu", path = "./", exclude = { project
 # 'rrdu' workspace configuration
 [rrdu]
 max-lines = 10
-version = "0.1.2"
+version = "0.1.3"
 # exclude = ["excluded-crate"]
 ```
 

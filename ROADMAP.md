@@ -50,7 +50,7 @@ WorkspaceCrate = "crates/workspace_crate"
 
 [rrdu]
 max-lines = 10
-version = "0.1.2"
+version = "0.1.3"
 exclude = ["excluded_project"]
 ```
 
@@ -322,17 +322,16 @@ rust-recursive-deps-updater/
 | `serde_json` | `1.0.157` | JSON Parser & Cache | crates.io Sparse Index (NDJSON), Web API, RustSec advisories, and disk cache |
 | `simple_logger` | `5.2.0` | Logger Implementation | Colored timestamped console logging |
 | `sysinfo` | `0.40.5` (`system`) | System Diagnostics | Hardware and OS information for privacy-sanitized `--report` output |
-| `thiserror` | `2.0.23` | Error Handling | Typed domain error hierarchies without panics |
+| `thiserror` | `2.0.24` | Error Handling | Typed domain error hierarchies without panics |
 | `time` | `0.3.55` (`macros`) | Timestamp Formatting | UTC timestamp formatting for logs and archive names |
 | `tokio` | `1.55.0` (`full`) | Async Runtime | Multi-threaded runtime for registry tasks, trace logger worker, and async tests |
 | `toml_edit` | `0.25.22` (`serde`) | Manifest Editor | Official Cargo-team AST parser preserving comments, whitespace, and formatting |
-| `ureq` | `3.6.0` (`rustls`, `json`) | HTTP Client | Lightweight HTTPS client without OpenSSL system dependencies |
+| `ureq` | `3.6.0` (`rustls`, `json`, `gzip`) | HTTP Client | Lightweight HTTPS client without OpenSSL system dependencies |
 | `usize-conv` | `0.1.1` | Numeric Conversions | Safe `usize` numeric conversions |
 | `rustls` *(security override)* | `0.23.49` | TLS Override | Temporary minimum-version override for transitive RustSec advisories |
 | `rustls-webpki` *(security override)* | `0.103.17` | X.509 Override | Temporary override mitigating `RUSTSEC-2026-0382` |
 | `rustix` *(security override)* | `1.1.7` | Syscall Override | Temporary override mitigating `RUSTSEC-2026-0486` |
 | `url` *(security override)* | `2.5.9` | URL Override | Temporary override mitigating `RUSTSEC-2026-0592` |
-| `cookie` *(security override)* | `0.18.4` | Cookie Override | Temporary override mitigating `RUSTSEC-2026-0594` |
 | `tempfile` *(dev)* | `3.27.0` | Integration Testing | Isolated temporary workspaces for manifest and cache tests |
 | `criterion` *(dev)* | `0.8.2` | Micro-Benchmarking | Statistical micro-benchmarking suite |
 

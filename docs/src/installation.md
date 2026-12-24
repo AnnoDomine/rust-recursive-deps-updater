@@ -41,7 +41,7 @@ You can integrate `rrdu` directly into your GitHub Actions CI/CD workflows (Linu
 - name: Check Rust Dependencies
   uses: AnnoDomine/rust-recursive-deps-updater@v1
   with:
-    version: 'latest' # Optional: pin to a release tag like v0.1.2
+    version: 'latest' # Optional: pin to a release tag like v0.1.3
 ```
 
 For security, pinning to full immutable commit SHAs is recommended.
