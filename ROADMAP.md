@@ -58,7 +58,7 @@ exclude = ["excluded_project"]
 - `workspaces.<key>.path`: Relative path to the project directory or `Cargo.toml` (e.g. `./`, `crates/...`).
 - `workspaces.<key>.exclude`: Fine-grained exclusion configuration with project-wide (`project`) and section-specific (`section`) scopes.
 - `configs.<key>`: Path to a sub-project directory providing its own `rrdu.toml` (or legacy `.rrduconfig`).
-- `rrdu.exclude`: Optional project labels or folder paths ignored during discovery/collection.
+- `rrdu.exclude`: Optional list of `[workspaces]` project keys excluded completely from scanning and updates in this configuration file (does not affect `[configs]` sub-configs; folder ignoring during discovery is controlled via `.gitignore` and `.rrduignore`).
 - `rrdu.max-lines`: Maximum entries per page during interactive pagination (default: `10`).
 - `rrdu.version`: Version of `rrdu` the configuration file was created or migrated with.
 

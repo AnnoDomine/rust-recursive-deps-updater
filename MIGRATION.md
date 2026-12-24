@@ -46,13 +46,15 @@ workspace:
       section:
         dev-dependencies:
           - tokio
+  - project: excluded-crate
+    path: crates/excluded
   - project: sub-crate
     path: crates/sub
     sub-config: true
 
 updater:
   exclude:
-    - vendor
+    - excluded-crate
   max-lines: 10
   version: 0.1.0
 ```
@@ -64,6 +66,7 @@ updater:
 
 [workspaces]
 my-crate = { label = "my-crate", path = "./", exclude = { project = ["serde"], section = { dev-dependencies = ["tokio"] } } }
+excluded-crate = { label = "excluded-crate", path = "crates/excluded" }
 
 [configs]
 sub-crate = "crates/sub"
@@ -71,7 +74,7 @@ sub-crate = "crates/sub"
 [rrdu]
 max-lines = 10
 version = "0.1.0"
-exclude = ["vendor"]
+exclude = ["excluded-crate"]
 ```
 
 ---

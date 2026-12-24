@@ -188,7 +188,7 @@ rust-recursive-deps-updater = { label = "rrdu", path = "./", exclude = { project
 [rrdu]
 max-lines = 10
 version = "0.1.2"
-exclude = ["target", "vendor"]
+# exclude = ["excluded-crate"]
 ```
 
 ### Configuration Options
@@ -202,7 +202,7 @@ exclude = ["target", "vendor"]
 | `configs.<label>` | `path` | Path to a sub-project directory or configuration file providing its own `rrdu.toml` *(optional)* |
 | `rrdu.max-lines` | `int` | Maximum items displayed per page in interactive mode *(default: 10)* |
 | `rrdu.version` | `string` | Version of rrdu the config was created with, used for compatibility checks |
-| `rrdu.exclude` | `list` | Folders to completely skip during recursive scans *(optional)* |
+| `rrdu.exclude` | `list` | `[workspaces]` project keys to exclude completely from scanning and updates in this config; does not affect `[configs]` sub-configs (folder ignoring during discovery is controlled by `.gitignore` / `.rrduignore`) *(optional)* |
 
 ---
 

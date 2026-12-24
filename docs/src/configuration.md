@@ -52,10 +52,7 @@ rust-recursive-deps-updater = { label = "rrdu", path = "./", exclude = { project
 [rrdu]
 max-lines = 10
 version = "0.1.2"
-exclude = [
-  "target",
-  "vendor"
-]
+# exclude = ["excluded-crate"]
 ```
 
 ---
@@ -74,7 +71,7 @@ exclude = [
 ### `[rrdu]`
 - `max-lines`: Number of rows per page during interactive CLI navigation *(default: 10)*.
 - `version`: Version of `rrdu` with which the configuration file was created or migrated.
-- `exclude`: Project labels or directory names ignored during workspace collection and recursive discovery.
+- `exclude`: List of `[workspaces]` project keys excluded completely from scanning and updates within this configuration file. Does not affect sub-configurations delegated via `[configs]` (each sub-config defines its own `[rrdu].exclude`). Directory filtering during recursive discovery is controlled separately via `.gitignore` and `.rrduignore`.
 
 ---
 
