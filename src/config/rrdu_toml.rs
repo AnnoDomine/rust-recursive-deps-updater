@@ -246,7 +246,7 @@ pub struct TomlRrdu {
     /// Schema version string of the configuration file.
     #[serde(default = "get_rrdu_version")]
     pub version: String,
-    /// List of excluded projects or folders.
+    /// List of `[workspaces]` project keys to exclude completely from scanning and updates in this config (does not affect `[configs]` sub-configs).
     #[serde(default)]
     pub exclude: Option<Vec<String>>,
 }

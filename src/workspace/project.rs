@@ -826,14 +826,14 @@ impl Workspace {
         }
     }
 
-    /// Load the .rrduconfig file to parse the projects.
-    /// Trigger Self::collect_projects if config could loaded (is supported by the executed version of 'rrdu' and is present).
-    /// Automatic respects config key 'workspace.sub-config'.
+    /// Loads the `rrdu.toml` (or legacy `.rrduconfig`) file to parse workspace projects.
+    /// Triggers `Self::collect_projects` when a compatible configuration is loaded, and
+    /// recursively loads delegated sub-configurations defined under `[configs]`.
     ///
     /// # Arguments
-    /// * `path` - Path to .rrduconfig yaml.
-    ///   * If provided, loads a config from a specific path (Calls 'RrduConfig::load_from_path(path)')
-    ///   * None if is not provided to run the initial call (Calls 'RrduConfig::new()' as it loads the rrdu config from the executed path)
+    /// * `path` - Optional path to a sub-configuration file or directory.
+    ///   * `Some(p)` loads a configuration from a specific path via `RrduTomlConfig::load_from_path`.
+    ///   * `None` loads the root configuration from the current working directory via `RrduTomlConfig::new`.
     ///
     /// # Errors
     /// Returns [`FileError`] if configuration loading or project parsing fails.
